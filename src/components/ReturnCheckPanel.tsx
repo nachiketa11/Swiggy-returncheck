@@ -16,7 +16,8 @@ export function ReturnCheckPanel({ meal, now, settings, estimate, onFaster, onCh
   return (
     <section aria-label="ReturnCheck" className="dots p-5 text-white sm:p-6">
       <p className="pr-10 text-sm text-white/70">Selected meal</p>
-      <h2 className="flex items-baseline justify-between gap-3 pr-10 text-xl font-bold lg:pr-0">{meal.name}<span className="font-mono text-base font-medium">{rupees(meal.price)}</span></h2>
+      <h2 className="flex items-baseline justify-between gap-3 pr-10 text-xl font-bold lg:pr-0">{meal.name}<span className="font-mono text-base font-medium">{meal.price === null ? "" : rupees(meal.price)}</span></h2>
+      {meal.category === "restaurant" && <p className="mt-1 text-sm text-white/70">Restaurant timing. Pick a dish card for a price.</p>}
       <div className="my-4 h-px bg-white/15" />
       <Timing meal={meal} now={now} settings={settings} estimate={estimate}>
         <p className="mt-5 text-[17px] font-bold leading-snug" aria-live="polite">{MESSAGE[estimate.status]}</p>

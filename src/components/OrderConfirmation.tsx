@@ -18,7 +18,7 @@ export function OrderConfirmation({ order, onFood, onRestart }: { order: Order; 
         <div className="dots p-5 sm:p-8">
           <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 0.15, damping: 14 }} className="grid size-12 place-items-center rounded-full bg-good text-night"><Check strokeWidth={3} /></motion.span>
           <h1 className="mt-4 text-2xl font-bold">Demo order confirmed</h1>
-          <p className="mt-1 text-white/75">{meal.name} from {meal.restaurant}, {rupees(order.total)}</p>
+          <p className="mt-1 text-white/75">{meal.name}{meal.restaurant && ` from ${meal.restaurant}`}, {rupees(order.total)}{order.live && " before fees"}</p>
           <p className="mt-1 font-mono text-sm text-white/75" data-testid="order-id">{order.id}</p>
           <p className="mb-3 mt-7 text-sm text-white/75">Be at {settings.gate} by</p>
           <DotTime minutes={gate} colour="#fff" />
@@ -53,7 +53,7 @@ export function OrderHistory({ orders, onFood }: { orders: Order[]; onFood: () =
               <MealPhoto meal={o.meal} className="size-20 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="flex justify-between gap-3 text-base font-semibold">{o.meal.name}<span className="font-mono">{rupees(o.total)}</span></p>
-                <p className="font-mono text-xs text-soft">{o.id}, demo order</p>
+                <p className="font-mono text-xs text-soft">{o.id}, demo order{o.live ? " using live Swiggy details" : ""}</p>
                 <p className="mt-2">{o.settings.gate} {o.estimate.gateArrival === null ? "time unavailable" : formatTime(o.estimate.gateArrival)}{o.estimate.status !== "unknown" && <><br />Back {formatTime(o.estimate.estimatedReturn)}</>}</p>
               </div>
             </li>

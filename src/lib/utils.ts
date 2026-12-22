@@ -22,4 +22,9 @@ export function fromInputTime(value: string): number | null {
 }
 
 export const minutesLabel = (n: number) => `${n} ${n === 1 ? "minute" : "minutes"}`;
-export const rupees = (n: number) => `₹${n}`;
+export const rupees = (n: number | null) => (n === null ? "Price not given" : `₹${n}`);
+
+/** Real time in India as minutes after midnight, wherever the browser is. */
+export const istMinutes = (at = new Date()) => (at.getUTCHours() * 60 + at.getUTCMinutes() + 330) % DAY;
+export const istClock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true }).toUpperCase();

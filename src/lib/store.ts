@@ -1,13 +1,18 @@
-import type { HostelSettings, Order } from "../types/index.ts";
+import type { HostelSettings, LiveResults, Order } from "../types/index.ts";
 import { DAY } from "./calculator.ts";
 import { DEFAULT_SETTINGS, INITIAL_MEAL_ID, START_TIME } from "./mock-data.ts";
 
 export type View = "food" | "checkout" | "confirmed" | "orders";
 
+export type Mode = "demo" | "live";
+
 export interface State {
+  mode: Mode;
+  /** Results of the last live search. Demo meals are never stored here. */
+  live: LiveResults | null;
   now: number;
   settings: HostelSettings;
-  mealId: string;
+  mealId: string | null;
   view: View;
   /** Whether the meal was on time when checkout opened, so a later slip can be called out. */
   wasOnTime: boolean;
@@ -17,6 +22,8 @@ export interface State {
 }
 
 export const initialState: State = {
+  mode: "demo",
+  live: null,
   now: START_TIME,
   settings: DEFAULT_SETTINGS,
   mealId: INITIAL_MEAL_ID,
@@ -35,13 +42,27 @@ export type Action =
   | { type: "checkout"; onTime: boolean }
   | { type: "accept"; key: string }
   | { type: "ordered"; order: Order }
+  | { type: "mode"; mode: Mode; now: number }
+  | { type: "liveResults"; results: LiveResults; mealId: string | null }
+  | { type: "clearLive" }
   | { type: "reset" };
 
 export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case "advance": return { ...state, now: (state.now + action.minutes) % DAY };
     case "setTime": return { ...state, now: action.now };
-    case "settings": return { ...state, settings: { ...state.settings, ...action.patch } };
+    case "settings": {
+      const settings = { ...state.settings, ...action.patch };
+      // Live results belong to one gate, so a new gate needs a new search.
+      if (state.mode === "live" && settings.gate !== state.settings.gate) return { ...state, settings, live: null, mealId: null, accepted: null };
+      return { ...state, settings };
+    }
+    case "mode": return { ...state, mode: action.mode, now: action.now, live: null, view: "food", accepted: null, mealId: action.mode === "demo" ? INITIAL_MEAL_ID : null };
+    case "clearLive": return state.mode === "live" ? { ...state, live: null, mealId: null, accepted: null } : state;
+    case "liveResults":
+      // A slow reply for a gate or mode the student has since left is dropped.
+      if (state.mode !== "live" || action.results.gate !== state.settings.gate) return state;
+      return { ...state, live: action.results, mealId: action.mealId, accepted: null };
     case "select": return { ...state, mealId: action.mealId, wasOnTime: action.onTime, accepted: null };
     case "view": return { ...state, view: action.view };
     case "checkout": return { ...state, view: "checkout", wasOnTime: action.onTime, accepted: null };

@@ -19,7 +19,8 @@ export function Button({ tone = "primary", className = "", ...props }: ButtonHTM
   );
 }
 
-export function VegMark({ veg }: { veg: boolean }) {
+export function VegMark({ veg }: { veg: boolean | null }) {
+  if (veg === null) return null;
   const colour = veg ? "border-good" : "border-warn";
   return (
     <span role="img" aria-label={veg ? "Vegetarian" : "Non-vegetarian"} className={`inline-grid size-4 shrink-0 place-items-center rounded-[3px] border-[1.5px] bg-white ${colour}`}>

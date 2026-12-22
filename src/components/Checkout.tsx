@@ -12,15 +12,16 @@ import { Button, VegMark } from "./ui";
 
 interface Props {
   meal: Meal; now: number; settings: HostelSettings; estimate: ReturnEstimate;
-  wasOnTime: boolean; accepted: boolean;
+  live: boolean; wasOnTime: boolean; accepted: boolean;
   onAccept: () => void; onFaster: () => void; onBack: () => void; onOrdered: (o: Order) => void;
 }
 
-export function Checkout({ meal, now, settings, estimate, wasOnTime, accepted, onAccept, onFaster, onBack, onOrdered }: Props) {
+export function Checkout({ meal, now, settings, estimate, live, wasOnTime, accepted, onAccept, onFaster, onBack, onOrdered }: Props) {
   const [placing, setPlacing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const total = meal.price + DELIVERY_FEE;
+  // The sample delivery fee is never added to a real Swiggy price.
+  const total = live ? meal.price : (meal.price ?? 0) + DELIVERY_FEE;
   const warn = estimate.status !== "on-time";
   const changed = estimate.status === "too-late" && wasOnTime;
 
@@ -30,7 +31,7 @@ export function Checkout({ meal, now, settings, estimate, wasOnTime, accepted, o
     if (final.status !== "on-time" && !accepted) return;
     setPlacing(true);
     const id = `RC-${Math.floor(100000 + Math.random() * 900000)}`;
-    timer.current = setTimeout(() => onOrdered({ id, meal, total, settings, estimate: final }), 1600);
+    timer.current = setTimeout(() => onOrdered({ id, meal, total, live, settings, estimate: final }), 1600);
   }
 
   const late = estimate.status === "too-late" ? -estimate.minutesToCutoff : 0;
@@ -82,13 +83,13 @@ export function Checkout({ meal, now, settings, estimate, wasOnTime, accepted, o
           </dl>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between"><dt className="text-soft">Item price</dt><dd className="font-mono">{rupees(meal.price)}</dd></div>
-            <div className="flex justify-between"><dt className="text-soft">Delivery fee (sample)</dt><dd className="font-mono">{rupees(DELIVERY_FEE)}</dd></div>
-            <div className="flex justify-between border-t border-line pt-3 text-base font-bold"><dt>Total payable</dt><dd className="font-mono" data-testid="total">{rupees(total)}</dd></div>
+            <div className="flex justify-between">{live ? <><dt className="text-soft">Delivery fee and taxes</dt><dd>Set by Swiggy at checkout</dd></> : <><dt className="text-soft">Delivery fee (sample)</dt><dd className="font-mono">{rupees(DELIVERY_FEE)}</dd></>}</div>
+            <div className="flex justify-between border-t border-line pt-3 text-base font-bold"><dt>{live ? "Item total" : "Total payable"}</dt><dd className="font-mono" data-testid="total">{rupees(total)}</dd></div>
           </dl>
           <Button className="mt-5 w-full" onClick={place} disabled={placing || (warn && !accepted)}>
             {placing ? <><LoaderCircle size={18} className="animate-spin" />Placing demo order</> : "PLACE DEMO ORDER"}
           </Button>
-          <p className="mt-3 text-center text-xs text-soft">{warn && !accepted ? "Choose a faster meal or continue anyway to place this order." : "Demo only. No real payment or Swiggy order will be placed."}</p>
+          <p className="mt-3 text-center text-xs text-soft">{warn && !accepted ? "Choose a faster meal or continue anyway to place this order." : live ? "Live Swiggy details, simulated order. Nothing is ordered or paid for." : "Demo only. No real payment or Swiggy order will be placed."}</p>
         </div>
       </div>
     </div>

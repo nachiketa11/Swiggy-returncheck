@@ -39,10 +39,10 @@ export function estimateReturn(
  */
 export function findFasterMeals(selected: Meal, meals: Meal[], now: number, settings: HostelSettings): Meal[] {
   const score = (m: Meal) =>
-    Math.abs(m.price - selected.price) + (m.category === selected.category ? 0 : 25) + (m.etaMinutes ?? 0) / 5;
+    (m.price === null || selected.price === null ? 0 : Math.abs(m.price - selected.price)) + (m.category === selected.category ? 0 : 25) + (m.etaMinutes ?? 0) / 5;
   return meals
     .filter((m) => {
-      if (m.id === selected.id || m.etaMinutes === null || (selected.veg && !m.veg)) return false;
+      if (m.id === selected.id || m.etaMinutes === null || m.unavailable || (selected.veg && !m.veg)) return false;
       if (selected.etaMinutes !== null && m.etaMinutes >= selected.etaMinutes) return false;
       const e = estimateReturn(now, m.etaMinutes, settings);
       return e.status === "on-time" && e.minutesToCutoff > 0;
