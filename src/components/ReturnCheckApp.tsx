@@ -15,6 +15,7 @@ import { FoodDiscovery } from "./FoodDiscovery";
 import { Header, type NavKey } from "./Header";
 import { HostelConfig } from "./HostelConfig";
 import { CARD_SIGN_IN, LiveRestaurantCard } from "./LiveRestaurantCard";
+import { LiveUnavailable } from "./LiveUnavailable";
 import { LiveSearch } from "./LiveSearch";
 import { OrderConfirmation, OrderHistory } from "./OrderConfirmation";
 import { ReturnCheckPanel } from "./ReturnCheckPanel";
@@ -32,7 +33,7 @@ const NO_MEALS: Meal[] = [];
 
 const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
 
-export function ReturnCheckApp() {
+export function ReturnCheckApp({ liveReady, videoUrl }: { liveReady: boolean; videoUrl: string | null }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [sheet, setSheet] = useState<"panel" | "faster" | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
@@ -69,7 +70,7 @@ export function ReturnCheckApp() {
   // Returning from Swiggy sign-in.
   useEffect(() => {
     const result = new URLSearchParams(window.location.search).get("swiggy");
-    if (!result) return;
+    if (!result || !liveReady) return;
     window.history.replaceState(null, "", window.location.pathname);
     setNotice(NOTICES[result] ?? null);
     let fromCard = false;
@@ -80,7 +81,7 @@ export function ReturnCheckApp() {
     // Signed in from the single-restaurant card: stay on the sample menu and fill the card in.
     if (fromCard) setCardStart(result === "connected");
     else dispatch({ type: "mode", mode: "live", now: istMinutes() });
-  }, []);
+  }, [liveReady]);
 
   function setMode(mode: Mode) {
     setSheet(null);
@@ -140,7 +141,7 @@ export function ReturnCheckApp() {
             <HostelConfig settings={settings} open={configOpen} onToggle={() => setConfigOpen(!configOpen)} onChange={(patch) => dispatch({ type: "settings", patch })} />
             <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 pb-32 pt-6 lg:grid-cols-[1fr_23rem] lg:pb-16">
               <FoodDiscovery key={state.mode} meals={meals} now={now} settings={settings} selectedId={meal?.id ?? null} onSelect={choose} live={live}
-                modeBar={<><LiveSearch mode={state.mode} gate={settings.gate} results={state.live} notice={notice} onMode={setMode} onResults={showResults} onClear={() => dispatch({ type: "clearLive" })} onDisconnected={() => { setMode("live"); notify("Swiggy disconnected"); }} />
+                modeBar={!liveReady ? <LiveUnavailable videoUrl={videoUrl} /> : <><LiveSearch mode={state.mode} gate={settings.gate} results={state.live} notice={notice} onMode={setMode} onResults={showResults} onClear={() => dispatch({ type: "clearLive" })} onDisconnected={() => { setMode("live"); notify("Swiggy disconnected"); }} />
                   {!live && <LiveRestaurantCard settings={settings} autoStart={cardStart} notice={notice} onMore={() => { setCardStart(false); setMode("live"); }} />}</>} />
               <motion.aside key={flash} initial={flash ? { scale: 1.03 } : false} animate={{ scale: 1 }} className="sticky top-16 hidden max-h-[calc(100vh-5rem)] overflow-y-auto rounded-3xl bg-ink shadow-xl [scrollbar-width:none] lg:block">{panel}</motion.aside>
             </div>
