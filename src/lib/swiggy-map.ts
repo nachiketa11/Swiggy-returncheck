@@ -1,4 +1,4 @@
-import type { Meal } from "../types/index.ts";
+import type { LiveRestaurant, Meal } from "../types/index.ts";
 
 type Json = Record<string, unknown>;
 const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
@@ -16,10 +16,26 @@ function closedReason(restaurant: Json, inStock: unknown): string | null {
   return inStock === false ? "Out of stock" : null;
 }
 
+const unwrap = (payload: unknown) => {
+  const root = obj(payload);
+  return root.restaurants || root.dishes ? root : obj(root.data);
+};
+
+/** Only a restaurant Swiggy explicitly marks OPEN, with Swiggy's own estimate, qualifies. */
+export function pickRestaurant(payload: unknown): LiveRestaurant | null {
+  for (const r of list(unwrap(payload).restaurants)) {
+    const name = text(r.name);
+    const etaMinutes = positive(r.deliveryTimeMinutes);
+    if (name && etaMinutes && text(r.availabilityStatus)?.toUpperCase() === "OPEN") {
+      return { name, etaMinutes, cuisine: list0(r.cuisines), rating: positive(r.avgRating), distanceKm: num(r.distanceKm) };
+    }
+  }
+  return null;
+}
+
 /** Maps the documented search_restaurants payload to cards. A field Swiggy did not return stays null. */
 export function mapSearch(payload: unknown): Meal[] {
-  const root = obj(payload);
-  const data = root.restaurants || root.dishes ? root : obj(root.data);
+  const data = unwrap(payload);
   const restaurants = list(data.restaurants);
   const byId = new Map(restaurants.filter((r) => text(r.id)).map((r) => [text(r.id)!, r]));
   const covered = new Set<string>();

@@ -2,7 +2,7 @@
 
 "If I order this meal now, can I collect it and get back before last entry?"
 
-A concept prototype by Team Midnight Cravings for Swiggy Food for Thought 2.0. Not affiliated with Swiggy. Orders are simulated and all restaurants, ratings and delivery times are sample data.
+A concept prototype by Team Midnight Cravings for Swiggy Food for Thought 2.0. Not affiliated with Swiggy. Orders are simulated. Demo mode uses sample restaurants and delivery times, except for one card that is clearly marked as live Swiggy data.
 
     npm install
     npm run dev      # http://localhost:3000
@@ -14,7 +14,7 @@ A return exactly at last entry counts as on time with 0 minutes to spare, but is
 
 ## Live Swiggy mode
 
-The Demo and Live Swiggy modes never mix. Live mode calls the `search_restaurants` tool on `https://mcp.swiggy.com/food` through `@modelcontextprotocol/sdk`, from the server only. It uses the real time in India and Swiggy's own `deliveryTimeMinutes`. If Swiggy gives no ETA, no return time is calculated.
+The sample menu and live results never mix. In Demo mode, one marked card shows a single open restaurant from Swiggy with its own real-time return calculation. Live mode shows full results. Both call the `search_restaurants` tool on `https://mcp.swiggy.com/food` through `@modelcontextprotocol/sdk`, from the server only. It uses the real time in India and Swiggy's own `deliveryTimeMinutes`. If Swiggy gives no ETA, no return time is calculated.
 
 Swiggy requires sign-in (OAuth 2.1 with PKCE, phone and OTP on Swiggy's page). It works on localhost without approval:
 

@@ -49,6 +49,15 @@ export interface Order {
 
 export type LiveErrorCode = "BAD_REQUEST" | "GATE_NOT_SET" | "NEEDS_AUTH" | "RATE_LIMITED" | "TOOL_CHANGED" | "TOOL_FAILED" | "UPSTREAM";
 
+/** Name and estimate exactly as Swiggy returned them. */
+export interface LiveRestaurant {
+  name: string;
+  etaMinutes: number;
+  cuisine: string | null;
+  rating: number | null;
+  distanceKm: number | null;
+}
+
 export interface LiveResults {
   ok: true;
   /** "live" only when the data came from Swiggy's production server. */
@@ -58,6 +67,8 @@ export interface LiveResults {
   gate: string;
   fetchedAt: string;
   meals: Meal[];
+  /** First open restaurant with a delivery estimate, in Swiggy's own order. */
+  topRestaurant: LiveRestaurant | null;
   tool: { name: string; inputSchema: unknown };
 }
 export interface LiveFailure {

@@ -2,7 +2,7 @@ import "server-only";
 import { auth, UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { mapSearch } from "../swiggy-map";
+import { mapSearch, pickRestaurant } from "../swiggy-map";
 import { MCP_URL, RESOURCE_METADATA_URL } from "./config";
 import { SwiggyOAuthProvider } from "./oauth";
 import type { SwiggySession } from "./session";
@@ -53,8 +53,10 @@ export async function searchRestaurants(input: SearchInput, session: SwiggySessi
     if (mismatch.length) throw new SwiggyError("TOOL_CHANGED", `${TOOL} arguments no longer match: ${mismatch.join(", ")}.`);
 
     const result = await client.callTool({ name: TOOL, arguments: { ...input } }, undefined, { timeout: TIMEOUT });
+    const payload = readToolData(result);
     return {
-      meals: mapSearch(readToolData(result)),
+      meals: mapSearch(payload),
+      topRestaurant: pickRestaurant(payload),
       access: signedIn ? ("signed-in" as const) : ("guest" as const),
       tool: { name: tool.name, inputSchema: tool.inputSchema },
     };

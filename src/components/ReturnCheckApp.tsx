@@ -14,6 +14,7 @@ import { FasterAlternatives } from "./FasterAlternatives";
 import { FoodDiscovery } from "./FoodDiscovery";
 import { Header, type NavKey } from "./Header";
 import { HostelConfig } from "./HostelConfig";
+import { CARD_SIGN_IN, LiveRestaurantCard } from "./LiveRestaurantCard";
 import { LiveSearch } from "./LiveSearch";
 import { OrderConfirmation, OrderHistory } from "./OrderConfirmation";
 import { ReturnCheckPanel } from "./ReturnCheckPanel";
@@ -40,6 +41,7 @@ export function ReturnCheckApp() {
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const toastId = useRef(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [cardStart, setCardStart] = useState(false);
 
   const { now, settings, view, orders } = state;
   const live = state.mode === "live";
@@ -69,8 +71,15 @@ export function ReturnCheckApp() {
     const result = new URLSearchParams(window.location.search).get("swiggy");
     if (!result) return;
     window.history.replaceState(null, "", window.location.pathname);
-    dispatch({ type: "mode", mode: "live", now: istMinutes() });
     setNotice(NOTICES[result] ?? null);
+    let fromCard = false;
+    try {
+      fromCard = sessionStorage.getItem(CARD_SIGN_IN) === "1";
+      sessionStorage.removeItem(CARD_SIGN_IN);
+    } catch { /* storage blocked */ }
+    // Signed in from the single-restaurant card: stay on the sample menu and fill the card in.
+    if (fromCard) setCardStart(result === "connected");
+    else dispatch({ type: "mode", mode: "live", now: istMinutes() });
   }, []);
 
   function setMode(mode: Mode) {
@@ -131,7 +140,8 @@ export function ReturnCheckApp() {
             <HostelConfig settings={settings} open={configOpen} onToggle={() => setConfigOpen(!configOpen)} onChange={(patch) => dispatch({ type: "settings", patch })} />
             <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 pb-32 pt-6 lg:grid-cols-[1fr_23rem] lg:pb-16">
               <FoodDiscovery key={state.mode} meals={meals} now={now} settings={settings} selectedId={meal?.id ?? null} onSelect={choose} live={live}
-                modeBar={<LiveSearch mode={state.mode} gate={settings.gate} results={state.live} notice={notice} onMode={setMode} onResults={showResults} onClear={() => dispatch({ type: "clearLive" })} onDisconnected={() => { setMode("live"); notify("Swiggy disconnected"); }} />} />
+                modeBar={<><LiveSearch mode={state.mode} gate={settings.gate} results={state.live} notice={notice} onMode={setMode} onResults={showResults} onClear={() => dispatch({ type: "clearLive" })} onDisconnected={() => { setMode("live"); notify("Swiggy disconnected"); }} />
+                  {!live && <LiveRestaurantCard settings={settings} autoStart={cardStart} notice={notice} onMore={() => { setCardStart(false); setMode("live"); }} />}</>} />
               <motion.aside key={flash} initial={flash ? { scale: 1.03 } : false} animate={{ scale: 1 }} className="sticky top-16 hidden max-h-[calc(100vh-5rem)] overflow-y-auto rounded-3xl bg-ink shadow-xl [scrollbar-width:none] lg:block">{panel}</motion.aside>
             </div>
             {meal && <button type="button" onClick={() => setSheet("panel")} className="fixed inset-x-3 bottom-3 z-20 flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-ink px-4 text-left text-white shadow-2xl lg:hidden">

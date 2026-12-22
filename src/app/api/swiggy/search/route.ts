@@ -39,10 +39,10 @@ export async function POST(request: Request) {
   const session = await readSession();
   const before = JSON.stringify(session);
   try {
-    const { meals, access, tool } = await searchRestaurants({ query, latitude: location.latitude, longitude: location.longitude }, session);
+    const { meals, topRestaurant, access, tool } = await searchRestaurants({ query, latitude: location.latitude, longitude: location.longitude }, session);
     if (JSON.stringify(session) !== before) await writeSession(session); // tokens rotated
     logCall({ correlation_id: id, status: "ok", access, results: meals.length, duration_ms: Date.now() - started });
-    return reply({ ok: true, source: DATA_SOURCE, access, query, gate, fetchedAt: new Date().toISOString(), meals, tool });
+    return reply({ ok: true, source: DATA_SOURCE, access, query, gate, fetchedAt: new Date().toISOString(), meals, topRestaurant, tool });
   } catch (cause) {
     const error = cause instanceof SwiggyError ? cause : new SwiggyError("UPSTREAM", "Something went wrong talking to Swiggy.");
     if (error.code === "NEEDS_AUTH" && session.tokens) await writeSession(null);

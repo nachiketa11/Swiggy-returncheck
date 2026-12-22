@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { estimateReturn, findFasterMeals } from "../src/lib/calculator.ts";
 import { DEFAULT_SETTINGS } from "../src/lib/mock-data.ts";
-import { mapSearch } from "../src/lib/swiggy-map.ts";
+import { mapSearch, pickRestaurant } from "../src/lib/swiggy-map.ts";
 
 // Shapes follow the output schema Swiggy documents for search_restaurants.
 const payload = {
@@ -40,4 +40,8 @@ test("closed, unserviceable and out-of-stock results are blocked and listed last
 test("reads the {data} envelope and survives junk", () => {
   assert.equal(mapSearch({ data: payload }).length, mapSearch(payload).length);
   for (const junk of [null, "x", {}, { dishes: [null, 3, {}] }]) assert.deepEqual(mapSearch(junk), []);
+});
+test("the single live restaurant is the first one Swiggy marks open with an estimate", () => {
+  assert.deepEqual(pickRestaurant(payload), { name: "Open Place", etaMinutes: 31, cuisine: "Biryani", rating: 4.2, distanceKm: 1.4 });
+  assert.equal(pickRestaurant({ restaurants: [{ name: "No ETA", availabilityStatus: "OPEN" }, { name: "Shut", availabilityStatus: "CLOSED", deliveryTimeMinutes: 9 }, { name: "No status", deliveryTimeMinutes: 9 }] }), null);
 });
